@@ -1,7 +1,7 @@
 # ☸️ Kubernetes 클러스터 구축 & 장애 대응
 
 > kubeadm으로 멀티노드 클러스터를 직접 구성하고, 다양한 **장애를 주입·진단·복구**하며 쿠버네티스의 동작 원리를 밑바닥부터 익힌 실습 기록.
-> 단순 배포가 아니라 **"깨졌을 때 원인을 어느 계층에서 가를 것인가"**에 초점을 맞췄습니다.
+> 단순 배포가 아니라 "**깨졌을 때 원인을 어느 계층에서 가를 것인가**"에 초점을 맞췄습니다.
 
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-v1.29-326CE5?logo=kubernetes&logoColor=white)
 ![kubeadm](https://img.shields.io/badge/kubeadm-multi--node-326CE5)
@@ -15,7 +15,7 @@
 
 | | |
 |---|---|
-| **환경** | VMware 기반 VM · Ubuntu · kubeadm (Master 1 + Worker 1~2) |
+| **환경** | VMware 기반 VM · Ubuntu · kubeadm (Master 1 + Worker 1) |
 | **런타임/CNI** | containerd · Calico |
 | **다룬 오브젝트** | Deployment · ReplicaSet · Service(ClusterIP/NodePort) · Ingress · ConfigMap · Secret |
 | **핵심 역량** | 클러스터 구축 · Rolling Update/Rollback · **장애 진단·복구** |
@@ -80,19 +80,16 @@ kubeadm으로 컨트롤 플레인과 워커 노드를 직접 구성했다.
 
 **그 외 재현·복구 사례** — CNI 설치 전 `coredns` Pending(static Pod vs 일반 Pod·not-ready taint), 존재하지 않는 이미지로 `ImagePullBackOff`, Ingress Controller Pod Pending(자원 부족·control-plane taint), yaml 들여쓰기 오류와 `--dry-run` 검증, Rolling Update 중 오류 이미지 배포 → `rollout undo` 롤백.
 
-## 🚀 다음 단계 — PaaS 플랫폼 설계 *(구축 예정 · 설계 단계)*
+## 🚀 이어서 — NHN Cloud PaaS 구축
 
-실습으로 익힌 클러스터 위에, 운영 가능한 PaaS 플랫폼을 **NHN Cloud 기반으로 설계**했다. *(아직 종합 구축 전 — 설계 산출물)*
+이 실습을 바탕으로 NHN Cloud VM 5대에 PaaS를 종합 구축했다 → **[paas-k8s-manifests](https://github.com/mirim-cha/paas-k8s-manifests)**
 
-- **GitOps 배포** — GitHub(manifests) → Argo CD sync → 클러스터 (Helm 차트)
-- **모니터링** — Prometheus(scrape) · Grafana(시각화) · Alertmanager(Slack/Mail 알림) · node-exporter · kube-state-metrics
-- **스토리지** — NFS 기반 CSI(동적 PVC 프로비저닝), Prometheus TSDB를 PVC에 영속화
-- **네트워크/접근** — NHN Cloud LB(80/443 → NodePort) · Bastion(kubectl·Helm) · Security Group 계층 분리
-
-![PaaS 플랫폼 설계 구성도](paas-design.png)
+- HAProxy(L4) · F5 NGINX Ingress · Argo CD(GitOps) · GHCR · NFS CSI · Prometheus · Grafana · Slack 알림
+- 영역별 흐름 검증, worker 중지 · NFS 중지 등 장애 주입, 트러블슈팅 5건
+- 실습에서 쓴 커뮤니티 ingress-nginx는 2026년 3월 은퇴해 이후 보안 패치가 없어, PaaS에서는 F5 NGINX Ingress Controller로 바꿨다
 
 ## 💡 배운 점
 
 - 쿠버네티스는 "배포"보다 **"왜 안 뜨는지"를 계층으로 가르는 진단**이 핵심임을 체득
 - 노드 안정성은 앱이 아니라 **kubelet·containerd·swap·cgroup 같은 노드 설정**에서 결정되는 경우가 많음
-- 런타임 적용과 **영속화(재부팅 생존)**를 구분하는 습관
+- 런타임 적용과 **영속화**(재부팅 생존)를 구분하는 습관
